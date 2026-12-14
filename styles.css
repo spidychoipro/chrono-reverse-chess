@@ -169,6 +169,7 @@ h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 26px; font-weight:
 .pocket-pieces { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-height: 36px; flex: 1; }
 .pocket-empty { font-size: 12px; color: #5f574d; font-style: italic; }
 .pocket-piece {
+
   width: 40px; height: 40px; border-radius: 10px; position: relative;
   display: grid; place-items: center; border: 1px solid transparent;
   background: rgba(255,255,255,.02); transition: all var(--transition);
@@ -413,3 +414,95 @@ h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 26px; font-weight:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Keep the board square and sized by available width on touch screens. */
+@media (max-width: 1100px) {
+  .board-panel, .side-panel, .card, .status-block { min-width: 0; }
+  .board-wrap { grid-template-columns: minmax(0, 1fr) 16px; }
+  .board-area { display: grid; grid-template-columns: 8px minmax(0, 560px); gap: 6px; justify-content: center; }
+  .board-shell { width: 100%; max-width: 560px; aspect-ratio: 1; }
+  .coords.files { width: 100%; max-width: 574px; padding: 0 0 0 14px; grid-column: 1; }
+  .side-panel { max-height: none; overflow: visible; }
+  .pocket { flex-wrap: wrap; }
+  .pocket-pieces { min-width: 0; }
+  .pocket-piece { width: 44px; height: 44px; }
+}
+@media (max-width: 700px) {
+  .app { padding: 8px max(6px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+  .topbar { flex-direction: row; align-items: center; }
+  .brand { gap: 8px; align-items: center; min-width: 0; }
+  .brand-mark { width: 32px; height: 32px; }
+  .eyebrow, .brand-en, #repoLink { display: none; }
+  h1 { font-size: 18px; }
+  .top-actions { width: auto; flex-shrink: 0; }
+  .ghost-btn { min-height: 44px; padding: 8px 12px; }
+  .board-panel { padding: 8px 6px; }
+  .panel-head { gap: 4px; }
+  .status-text { font-size: 17px; }
+  .status-line { margin-top: 4px; }
+  .substatus { font-size: 12px; }
+  .mode-badge { padding: 5px 8px; }
+  .board-wrap { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .board-area { grid-template-columns: minmax(0, 1fr); }
+  .eval-bar, .coords.ranks, .coords.files { display: none; }
+  .board-shell { width: 100%; max-width: none; }
+  .pocket { padding: 4px 6px; gap: 4px; min-height: 46px; }
+  .pocket-head { min-width: 64px; }
+  .pocket-pieces { gap: 2px; }
+  .board-footer .engine-note { display: none; }
+  .side-panel { gap: 8px; }
+  .rewind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; gap: 6px; }
+  .rewind-btn { min-height: 80px; padding: 8px; }
+  .rewind-title { margin-bottom: 4px; }
+  .rewind-sub { font-size: 11px; }
+  .controls-card .micro-note { margin-top: 6px; }
+  .modal { padding: 12px; }
+  .modal-panel { max-height: calc(100dvh - 24px); padding: 16px; }
+  .modal-head h2 { font-size: 22px; }
+  .icon-btn { min-width: 44px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+button:focus-visible, a:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+.promotion-choices { display: flex; gap: 8px; margin: 16px 0; }
+.promotion-choice { flex: 1; min-width: 44px; aspect-ratio: 1; background: var(--panel-3); border-radius: 8px; }
+.promotion-choice svg { width: 100%; height: 100%; }
