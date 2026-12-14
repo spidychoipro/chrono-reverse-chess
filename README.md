@@ -8,10 +8,10 @@ Fairy-Stockfish WASM 기반의 100% 클라이언트 사이드 변형 체스 웹 
 - MIT License
 - 외부 이미지 파일 없음 (모든 기물 인라인 SVG)
 
-## 데모 / 실행
+## 플레이
 
-### GitHub Pages
-이 저장소를 그대로 GitHub Pages에 올리면 바로 동작합니다. (`index.html`이 루트)
+- 라이브: https://spidychoipro.github.io/chrono-reverse-chess/
+- 저장소: https://github.com/spidychoipro/chrono-reverse-chess
 
 ### 로컬 실행
 WASM/ES Module 로딩 때문에 `file://`로 직접 열면 브라우저가 차단할 수 있습니다. 간단한 정적 서버로 실행하세요.
@@ -91,6 +91,13 @@ AI도 시간 역행 횟수를 가지며, 자신의 크로노스/주요 기물이
   - https://github.com/fairy-stockfish/fairy-stockfish.wasm
   - https://www.npmjs.com/package/ffish-es6
 
+## GitHub Pages 배포
+
+이 저장소는 정적 사이트라서 GitHub Pages에 바로 배포됨.
+- 브랜치: `master`
+- 폴더: `/` (루트)
+- `.nojekyll` 포함 (정적 파일 그대로 서빙)
+
 ## 파일 구조
 
 ```text
@@ -108,3 +115,4 @@ AI도 시간 역행 횟수를 가지며, 자신의 크로노스/주요 기물이
    ├─ pieces.js
    └─ variants.ini
 ```
+
