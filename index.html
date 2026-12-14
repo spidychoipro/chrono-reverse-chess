@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chrono-Reverse Chess | 크로노 리버스</title>
-  <meta name="description" content="Fairy-Stockfish WASM 기반 변형 체스. 시간 역행과 크로노스 각성으로 승부하는 웹 게임." />
+  <meta name="description" content="시간 역행과 대기석 소환이 있는 변형 체스. 시간 역행과 크로노스 각성으로 승부하는 웹 게임." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=mobile-2" />
 </head>
 <body>
   <div class="bg-orbit"></div>
@@ -23,13 +23,14 @@
           </svg>
         </div>
         <div>
-          <p class="eyebrow">FAIRY-STOCKFISH WASM · 100% CLIENT-SIDE</p>
+          <p class="eyebrow">CHRONO-REVERSE · 100% CLIENT-SIDE</p>
           <h1>크로노 리버스 <span class="brand-en">Chrono-Reverse Chess</span></h1>
         </div>
       </div>
       <div class="top-actions">
+        <button class="ghost-btn mobile-only" id="btnSettings" type="button">설정</button>
         <button class="ghost-btn" id="btnRules" type="button">규칙 보기</button>
-        <a class="ghost-btn" href="https://github.com/" target="_blank" rel="noreferrer noopener" id="repoLink" title="프로젝트 저장소">MIT Open Source</a>
+        <a class="ghost-btn" href="https://github.com/spidychoipro/chrono-reverse-chess" target="_blank" rel="noreferrer noopener" id="repoLink" title="프로젝트 저장소">MIT Open Source</a>
       </div>
     </header>
 
@@ -62,8 +63,8 @@
               <div class="board" id="board" aria-label="체스 보드" role="grid"></div>
               <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
             </div>
-            <div class="coords files" id="fileCoords" aria-hidden="true"></div>
           </div>
+          <div class="coords files" id="fileCoords" aria-hidden="true"></div>
           <div class="coords ranks" id="rankCoords" aria-hidden="true"></div>
 
           <div class="pocket pocket-bottom" id="pocketBottom">
@@ -126,7 +127,7 @@
               </button>
               <button class="diff-btn" data-diff="master" type="button">
                 <span class="diff-name">초고수</span>
-                <span class="diff-desc">마스터 수준</span>
+                <span class="diff-desc">가장 깊은 탐색</span>
               </button>
             </div>
             <label class="field-label">내 진영</label>
@@ -182,7 +183,7 @@
     </main>
 
     <footer class="footer">
-      <p>Chrono-Reverse Chess · Fairy-Stockfish WASM · GitHub Pages 정적 배포용 클라이언트 앱</p>
+      <p>Chrono-Reverse Chess · 내장 규칙 엔진 · GitHub Pages 정적 배포용 클라이언트 앱</p>
       <p>모든 기물 그래픽은 인라인 SVG로 제작되었습니다. 외부 이미지 파일 없음.</p>
     </footer>
   </div>
@@ -210,7 +211,7 @@
           <ul>
             <li><strong>기본 상태:</strong> 나이트처럼 L자 이동. 기물을 뛰어넘을 수 있습니다.</li>
             <li><strong>각성:</strong> 크로노스로 상대 기물을 잡으면 즉시 각성. <strong>바로 다음 자신의 턴 1회</strong> 동안 룩처럼 직선 이동(도약 불가).</li>
-            <li>각성 턴이 끝나면(크로노스를 움직이든 다른 수를 두든) 기본 상태로 돌아갑니다.</li>
+            <li>각성 상태에서 다시 포획하면 다음 자신의 턴까지 각성이 갱신됩니다. 포획 없이 각성 턴이 끝나면 기본 상태로 돌아갑니다.</li>
             <li>대기석에서 다시 소환되는 크로노스는 항상 기본 상태입니다.</li>
           </ul>
         </section>
@@ -256,6 +257,21 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js"></script>
+  <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
+    <div class="settings-dialog-head">
+      <h2 id="settingsTitle">게임 설정</h2>
+      <button class="icon-btn" id="btnCloseSettings" type="button" aria-label="설정 닫기">✕</button>
+    </div>
+    <div id="mobileSetupSlot"></div>
+  </dialog>
+  <div class="modal hidden" id="promotionModal" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-panel small">
+      <h2 id="promotionTitle">승격할 기물 선택</h2>
+      <div id="promotionChoices" class="promotion-choices"></div>
+      <button id="btnCancelPromotion" type="button" class="ghost-btn">취소</button>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js?v=mobile-2"></script>
 </body>
 </html>

@@ -29,6 +29,7 @@ export function boardFromFEN(fen) {
   const { boardPart } = parseFEN(fen);
   const rows = boardPart.split('/');
   const board = [];
+  board.promoted = new Set();
   for (let r = 0; r < 8; r++) {
     const row = [];
     const rowStr = rows[r] || '8';
@@ -36,6 +37,8 @@ export function boardFromFEN(fen) {
       const ch = rowStr[i];
       if (ch >= '1' && ch <= '8') {
         for (let k = 0; k < parseInt(ch, 10); k++) row.push('.');
+      } else if (ch === '~') {
+        board.promoted.add(`${r},${row.length - 1}`);
       } else {
         row.push(ch);
       }
@@ -48,11 +51,11 @@ export function boardFromFEN(fen) {
 }
 
 export function fenFromBoard(board, pocketPart, turn, castling, ep, halfmove, fullmove) {
-  const boardPart = board.map(row => {
+  const boardPart = board.map((row, r) => {
     let out = ''; let empty = 0;
-    for (const cell of row) {
+    for (const [c, cell] of row.entries()) {
       if (cell === '.') { empty++; }
-      else { if (empty) { out += String(empty); empty = 0; } out += cell; }
+      else { if (empty) { out += String(empty); empty = 0; } out += cell; if (board.promoted?.has(`${r},${c}`)) out += '~'; }
     }
     if (empty) out += String(empty);
     return out;
@@ -60,7 +63,7 @@ export function fenFromBoard(board, pocketPart, turn, castling, ep, halfmove, fu
   return `${boardPart}[${pocketPart}] ${turn} ${castling || '-'} ${ep || '-'} ${halfmove} ${fullmove}`;
 }
 
-export function cloneBoard(board) { return board.map(r => r.slice()); }
+export function cloneBoard(board) { const copy = board.map(r => r.slice()); copy.promoted = new Set(board.promoted || []); return copy; }
 
 export function colorOf(p) { if (!p || p === '.') return null; return p === p.toUpperCase() ? 'w' : 'b'; }
 export function typeOf(p) { if (!p || p === '.') return null; return p.toLowerCase(); }
@@ -244,6 +247,10 @@ function applyMoveToBoard(board, move, color) {
   const to = sqToRC(move.to);
   let moving = b[from.r][from.c];
   let capturedPiece = b[to.r][to.c];
+  const capturedPromoted = b.promoted.has(`${to.r},${to.c}`);
+  const movingPromoted = b.promoted.delete(`${from.r},${from.c}`);
+  b.promoted.delete(`${to.r},${to.c}`);
+  if (movingPromoted || move.promotion) b.promoted.add(`${to.r},${to.c}`);
 
   // en passant
   if (move.enPassant) {
@@ -268,7 +275,7 @@ function applyMoveToBoard(board, move, color) {
     if (move.castle === 'q') { b[0][3] = b[0][0]; b[0][0] = '.'; }
   }
 
-  return { board: b, capturedPiece: capturedPiece !== '.' ? capturedPiece : null };
+  return { board: b, capturedPiece: capturedPiece !== '.' ? capturedPiece : null, capturedPromoted };
 }
 
 function normalizeAwakenedForMoverBoard(board, moverColor, justAwakenedSq = null) {
@@ -301,9 +308,9 @@ export function legalMoves(fen) {
   const out = [];
 
   for (const m of pseudo) {
-    const { board: b2, capturedPiece } = applyMoveToBoard(board, m, color);
-    // king safety
-    if (inCheck(b2, color)) continue;
+    const { board: b2, capturedPiece, capturedPromoted } = applyMoveToBoard(board, m, color);
+    // Kings are checked and mated, never captured.
+    if (typeOf(capturedPiece) === 'k') continue;
 
     // apply capture->pocket + chronos awakening logic on the moved piece
     const whitePocket = pocketToArray(pocketPart, 'w');
@@ -315,20 +322,21 @@ export function legalMoves(fen) {
 
     let justAwakenedSq = null;
     // Chronos capture => awaken (base chronos 'c' capturing)
-    if (movedType === 'c' && capturedPiece) {
+    if ((movedType === 'c' || movedType === 'a') && capturedPiece) {
       b2[to.r][to.c] = makePiece('a', color);
       justAwakenedSq = m.to;
     }
 
     // Captured piece goes to pocket as base piece (awakened chronos becomes base chronos)
     if (capturedPiece) {
-      let capType = typeOf(capturedPiece);
+      let capType = capturedPromoted ? 'p' : typeOf(capturedPiece);
       if (capType === 'a') capType = 'c'; // awakened captured becomes base
       if (color === 'w') whitePocket.push(capType); else blackPocket.push(capType);
     }
 
     // revert other awakened chronos of mover
     normalizeAwakenedForMoverBoard(b2, color, justAwakenedSq);
+    if (inCheck(b2, color)) continue;
 
     // castling rights update
     let newCastling = castling;
@@ -378,6 +386,7 @@ export function legalMoves(fen) {
   const pocketPieces = pocketToArray(pocketPart, color);
   const unique = [...new Set(pocketPieces)];
   for (const pt of unique) {
+    if (pt === 'k') continue;
     for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
       if (board[r][c] !== '.') continue;
       // pawn cannot be dropped on 1st or 8th rank
@@ -393,6 +402,7 @@ export function legalMoves(fen) {
       if (idx >= 0) arr.splice(idx, 1);
       // normalize awakened chronos of mover (drops end turn; any awakened chronos of mover reverts)
       normalizeAwakenedForMoverBoard(b2, color, null);
+      if (inCheck(b2, color)) continue;
       const newHalf = halfmove + 1; // drop is not pawn move/capture in halfmove sense? keep simple
       const newFull = color === 'b' ? fullmove + 1 : fullmove;
       const nextFen = fenFromBoard(b2, pocketFromArrays(whitePocket, blackPocket), opposite(color), castling, '-', newHalf, newFull);
@@ -420,13 +430,12 @@ export function isGameOver(fen, repetitionCount = 0) {
     return { over: true, result: '1/2-1/2', reason: 'stalemate' };
   }
   if (repetitionCount >= 3) return { over: true, result: '1/2-1/2', reason: 'repetition' };
-  const { halfmove } = parseFEN(fen);
-  if (halfmove >= 100) return { over: true, result: '1/2-1/2', reason: 'fifty-move' };
   return { over: false, result: '*', reason: '' };
 }
 
 export function fenKey(fen) {
   // for repetition: placement + turn + castling + ep
   const p = parseFEN(fen);
-  return `${p.boardPart}[${p.pocketPart}] ${p.turn} ${p.castling} ${p.ep}`;
+  const ep = p.ep !== '-' && legalMoves(fen).some(m => m.move?.enPassant) ? p.ep : '-';
+  return `${p.boardPart}[${[...p.pocketPart].sort().join('')}] ${p.turn} ${p.castling} ${ep}`;
 }

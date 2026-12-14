@@ -1,4 +1,4 @@
-import * as Rules from './rules.js';
+import * as Rules from './rules.js?v=mobile-2';
 
 let currentFen = Rules.START_FEN;
 let ffish = null;
@@ -73,6 +73,8 @@ export function push(uci) {
   return true;
 }
 
+export function repetitionSnapshot() { return [...repetition.entries()]; }
+export function restoreRepetition(entries) { repetition = new Map(entries); }
 export function pop() { return null; }
 
 export function setFen(fenStr, opts = {}) {
@@ -154,7 +156,9 @@ function orderMoves(moves) {
   });
 }
 
+let searchDeadline = Infinity;
 function minimax(fenStr, depth, alpha, beta, maximizing) {
+  if (performance.now() >= searchDeadline) throw new Error('Search deadline');
   const over = Rules.isGameOver(fenStr, 0);
   if (depth === 0 || over.over) {
     return { score: evaluate(fenStr) };
@@ -200,24 +204,26 @@ export function findBestMove({ depth = 4, movetime = null, skill = 10 } = {}) {
   // add randomness for lower skills
   const noise = (skill >= 20) ? 0 : (20 - skill) * 8;
 
-  let best = null;
-  let bestScore = maximizing ? -Infinity : Infinity;
+  searchDeadline = performance.now() + (movetime || 1000);
+  let best = orderMoves(moves)[0].uci;
+  let completedDepth = 0;
   const ordered = orderMoves(moves);
-  for (const m of ordered) {
-    const res = minimax(m.fen, Math.max(0, d - 1), -Infinity, Infinity, !maximizing);
-    let s = res.score + (Math.random() - 0.5) * noise;
-    // small tactical preference
-    if (m.capture) s += maximizing ? 8 : -8;
-    if (m.drop) s += maximizing ? 4 : -4;
-    if (maximizing ? s > bestScore : s < bestScore) {
-      bestScore = s; best = m.uci;
+  search: for (let level = 1; level <= d; level++) {
+    let candidate = best;
+    let bestScore = maximizing ? -Infinity : Infinity;
+    for (const m of ordered) {
+      let res;
+      try { res = minimax(m.fen, level - 1, -Infinity, Infinity, !maximizing); }
+      catch (error) { if (error.message === 'Search deadline') break search; throw error; }
+      const score = res.score + (Math.random() - 0.5) * noise;
+      if (maximizing ? score > bestScore : score < bestScore) {
+        bestScore = score;
+        candidate = m.uci;
+      }
     }
+    best = candidate;
+    completedDepth = level;
+    ordered.sort((a, b) => Number(b.uci === best) - Number(a.uci === best));
   }
-  return { move: best || moves[Math.floor(Math.random()*Math.min(moves.length, 6))].uci, info: { depth: d } };
+  return { move: best, info: { depth: completedDepth } };
 }
-
-
-
-
-
-

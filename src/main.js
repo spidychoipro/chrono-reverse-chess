@@ -1,5 +1,5 @@
 import { getPieceSVG, PIECE_NAMES } from './pieces.js';
-import * as Engine from './engine.js';
+import * as Engine from './engine.js?v=mobile-2';
 
 const $ = (id) => document.getElementById(id);
 
@@ -92,7 +92,7 @@ function boardArrayFromPlacement(placement) {
       const ch = rowStr[i];
       if (ch >= '1' && ch <= '8') {
         for (let k = 0; k < parseInt(ch, 10); k++) row.push('.');
-      } else {
+      } else if (ch !== '~') {
         row.push(ch);
       }
     }
@@ -212,7 +212,7 @@ function makeSnapshot(extra={}) {
 
 function pushHistory(entry) {
   state.history.push(entry);
-  if (state.history.length > 400) state.history.shift();
+
 }
 
 function describeMove(uci, beforeFen, meta={}) {
@@ -416,7 +416,9 @@ function renderPockets() {
 }
 
 function renderPocket(color) {
-  const container = color === 'w' ? $('pocketBottomPieces') : $('pocketTopPieces');
+  const atBottom = (color === 'w') !== state.boardFlipped;
+  const container = atBottom ? $('pocketBottomPieces') : $('pocketTopPieces');
+  $(atBottom ? 'pocketBottomName' : 'pocketTopName').textContent = `${colorName(color)} 대기석`;
   container.innerHTML = '';
   const pieces = getPocketFromFen(state.fen, color);
   if (pieces.length === 0) {
@@ -454,8 +456,8 @@ function renderPocket(color) {
 }
 
 function updatePocketActive() {
-  $('pocketBottom').classList.toggle('active-turn', getTurn() === 'w' && !state.gameOver);
-  $('pocketTop').classList.toggle('active-turn', getTurn() === 'b' && !state.gameOver);
+  $('pocketBottom').classList.toggle('active-turn', getTurn() === (state.boardFlipped ? 'b' : 'w') && !state.gameOver);
+  $('pocketTop').classList.toggle('active-turn', getTurn() === (state.boardFlipped ? 'w' : 'b') && !state.gameOver);
 }
 
 function renderHistory() {
@@ -545,7 +547,7 @@ function renderStatus() {
     return;
   }
   if (state.thinking) {
-    setStatus('AI가 생각 중...', `${DIFFICULTY[state.difficulty].label} 난이도 · Fairy-Stockfish가 수를 계산하고 있습니다.`);
+    setStatus('AI가 생각 중...', `${DIFFICULTY[state.difficulty].label} 난이도 · 내장 AI가 수를 계산하고 있습니다.`);
     updateTurnDot();
     return;
   }
@@ -567,7 +569,7 @@ function buildSubStatus() {
   const awakened = findAwakenedSquares(state.fen).filter(a => a.color === turn);
   if (awakened.length > 0) parts.push(`${colorName(turn)} 크로노스 각성 상태: 이번 턴 룩처럼 직선 이동합니다.`);
   if (isInCheckCurrent()) parts.push('체크 상태에서는 시간 역행을 사용할 수 없습니다.');
-  if (parts.length === 0) return '기물을 선택하거나 대기석에서 소환하세요. 시간 역행은 상대의 직전 수를 취소합니다.';
+  if (parts.length === 0) return '기물 선택 → 목적지 탭 · 대기석 기물도 소환 가능';
   return parts.join(' ');
 }
 
@@ -733,13 +735,11 @@ function onSquareClick(e) {
       // find matching move (handle promotion)
       const candidates = state.legalMoves.filter(m => m.slice(0,2) === state.selected && m.slice(2,4) === sq);
       if (candidates.length > 0) {
-        let chosen = candidates[0];
-        // promotion: prefer queen
         if (candidates.length > 1) {
-          const q = candidates.find(m => m.endsWith('q'));
-          if (q) chosen = q;
+          showPromotion(candidates);
+        } else {
+          executeMove(candidates[0]);
         }
-        executeMove(chosen);
         return;
       }
     }
@@ -757,6 +757,26 @@ function onSquareClick(e) {
   if (piece !== '.' && pieceColor(piece) === turn) {
     selectSquare(sq);
   }
+}
+
+function showPromotion(candidates) {
+  const choices = $('promotionChoices');
+  choices.innerHTML = '';
+  for (const uci of candidates) {
+    const type = uci.at(-1);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'promotion-choice';
+    button.setAttribute('aria-label', PIECE_NAMES[type] || type);
+    button.innerHTML = getPieceSVG(type, getTurn());
+    button.addEventListener('click', () => {
+      $('promotionModal').classList.add('hidden');
+      executeMove(uci);
+    });
+    choices.appendChild(button);
+  }
+  $('promotionModal').classList.remove('hidden');
+  choices.firstElementChild.focus();
 }
 
 function selectSquare(sq) {
@@ -792,10 +812,12 @@ function executeMove(uci) {
   if (!isDrop) {
     const {row:fr, col:fc} = sqToRC(from);
     movingPieceType = arr[fr][fc];
-    if (movingPieceType && movingPieceType.toLowerCase() === 'c' && captured) {
+    if (movingPieceType && ['c', 'a'].includes(movingPieceType.toLowerCase()) && captured) {
       willAwaken = true;
     }
   }
+
+  const repetitionBefore = Engine.repetitionSnapshot();
 
   // Push move on engine (rules engine returns fully-normalized FEN)
   try {
@@ -811,18 +833,18 @@ function executeMove(uci) {
 
   let afterFen = Engine.fen();
   // Safety normalize (rules engine already handles this)
-  afterFen = normalizePocketChronos(afterFen);
-  afterFen = normalizeAwakenedForMover(afterFen, mover, willAwaken ? to : null);
+
   // Snapshot BEFORE this move for rewind (state at mover's turn start)
   const snapshot = {
     fen: beforeFen,
+    repetition: repetitionBefore,
     lastMove: state.lastMove ? clone(state.lastMove) : null,
     rewinds: clone(state.rewinds),
     lastActionWasRewind: state.lastActionWasRewind,
     historyLen: state.history.length,
   };
   state.snapshots.push(snapshot);
-  if (state.snapshots.length > 400) state.snapshots.shift();
+
 
   // Commit state
   state.fen = afterFen;
@@ -896,7 +918,7 @@ function postMove() {
   // auto-rotate in local mode
   if (state.mode === 'local' && state.autoRotate) {
     state.boardFlipped = (getTurn() === 'b');
-    renderCoords(); renderBoard();
+    renderCoords(); renderBoard(); renderPockets();
   }
 
   // AI turn
@@ -922,7 +944,9 @@ function doRewind(color) {
   const snap = state.snapshots[lastIdx];
   if (!snap) return;
 
+  const repetitionBeforeRewind = Engine.repetitionSnapshot();
   // Restore
+  Engine.restoreRepetition(snap.repetition);
   state.fen = snap.fen;
   state.lastMove = snap.lastMove ? clone(snap.lastMove) : null;
   // rewind counts: restore from snap then decrement the user of rewind
@@ -949,6 +973,8 @@ function doRewind(color) {
   });
   // push a matching snapshot for the rewind entry (so history length matches snapshots)
   state.snapshots.push({
+    canceledMove: clone(last), canceledSnapshot: clone(snap),
+    repetition: repetitionBeforeRewind,
     fen: last.fenAfter, // before rewind
     lastMove: last ? {from:last.uci?.slice(0,2)||'@', to:last.uci?.slice(2,4)||'', uci:last.uci, color:last.color} : null,
     rewinds: clone(snap.rewinds),
@@ -993,7 +1019,11 @@ function canAiRewind() {
 
 /* ---------- AI ---------- */
 
+let aiTimer = null;
+let aiWorker = null;
+let gameVersion = 0;
 function scheduleAiTurn() {
+  clearTimeout(aiTimer);
   if (state.gameOver) return;
   if (state.mode !== 'ai') return;
   const aiColor = opposite(state.playerColor);
@@ -1005,13 +1035,16 @@ function scheduleAiTurn() {
   renderPockets();
 
   const delay = 350 + Math.random() * 450;
-  setTimeout(() => aiThinkAndMove(), delay);
+  aiTimer = setTimeout(() => aiThinkAndMove(), delay);
 }
 
-function aiThinkAndMove() {
+async function aiThinkAndMove() {
+  const version = gameVersion;
   if (state.gameOver) { state.thinking = false; renderAll(); return; }
   const aiColor = opposite(state.playerColor);
   if (getTurn() !== aiColor) { state.thinking = false; renderAll(); return; }
+
+  state.thinking = false;
 
   // Consider rewind: if last move by human was devastating (captured our chronos or gave checkmate threat / big material swing), maybe rewind
   if (canAiRewind()) {
@@ -1043,7 +1076,14 @@ function aiThinkAndMove() {
       const pool = (caps.length > 0 && Math.random() < 0.5) ? caps : legal;
       chosen = pool[Math.floor(Math.random() * pool.length)];
     } else {
-      const result = Engine.findBestMove({ depth: diff.depth, movetime: diff.movetime, skill: diff.skill });
+      state.thinking = true;
+      const result = await new Promise((resolve, reject) => {
+        aiWorker = new Worker(new URL('./ai-worker.js?v=mobile-2', import.meta.url), { type: 'module' });
+        aiWorker.onmessage = (event) => { aiWorker.terminate(); aiWorker = null; resolve(event.data); };
+        aiWorker.onerror = (event) => { aiWorker.terminate(); aiWorker = null; reject(new Error(event.message)); };
+        aiWorker.postMessage({ fen: state.fen, depth: diff.depth, movetime: diff.movetime, skill: diff.skill });
+      });
+      if (version !== gameVersion) return;
       chosen = result.move;
       // extra randomness for low skill: occasionally pick 2nd best by trying random among top-ish
       if (chosen && diff.skill <= 3 && Math.random() < 0.25) {
@@ -1117,6 +1157,8 @@ function doRewindAsAi() {
   const snap = state.snapshots[lastIdx];
   if (!snap) { scheduleAiTurn(); return; }
 
+  const repetitionBeforeRewind = Engine.repetitionSnapshot();
+  Engine.restoreRepetition(snap.repetition);
   state.fen = snap.fen;
   state.lastMove = snap.lastMove ? clone(snap.lastMove) : null;
   state.rewinds = clone(snap.rewinds);
@@ -1131,6 +1173,8 @@ function doRewindAsAi() {
     captured: null, isDrop: false, isRewind: true
   });
   state.snapshots.push({
+    canceledMove: clone(last), canceledSnapshot: clone(snap),
+    repetition: repetitionBeforeRewind,
     fen: last.fenAfter, lastMove: last ? {from:last.uci?.slice(0,2)||'@', to:last.uci?.slice(2,4)||'', uci:last.uci, color:last.color} : null,
     rewinds: clone(snap.rewinds), lastActionWasRewind: false, historyLen: state.history.length - 1,
   });
@@ -1190,6 +1234,11 @@ function startNewGame() {
 }
 
 function resetState() {
+  gameVersion++;
+  aiWorker?.terminate();
+  aiWorker = null;
+  $('promotionModal').classList.add('hidden');
+  clearTimeout(aiTimer);
   state.fen = START_FEN;
   state.selected = null;
   state.selectedDrop = null;
@@ -1213,36 +1262,71 @@ function undoLocal() {
     return;
   }
   if (state.thinking || state.history.length === 0) return;
-  // undo last non-rewind move; if last is rewind marker, undo that + the move it replaced contextually
-  let last = state.history[state.history.length - 1];
-  if (last && last.isRewind) {
-    // pop rewind marker and also step back one more snapshot to previous real state
-    const snap = state.snapshots.pop();
-    state.history.pop();
-    // now restore to before that rewind
-    if (snap) {
-      state.fen = snap.fen;
-      state.lastMove = snap.lastMove ? clone(snap.lastMove) : null;
-      state.rewinds = clone(snap.rewinds);
-      state.lastActionWasRewind = snap.lastActionWasRewind;
-    }
-    last = state.history[state.history.length - 1];
-  }
-  if (!last) { renderAll(); return; }
-  // undo the actual last move
-  const snap = state.snapshots[state.history.length - 1];
+  const snap = state.snapshots.pop();
   if (!snap) return;
+  state.history.pop();
+  if (snap.canceledMove) {
+    state.history.push(snap.canceledMove);
+    state.snapshots.push(snap.canceledSnapshot);
+  }
   state.fen = snap.fen;
   state.lastMove = snap.lastMove ? clone(snap.lastMove) : null;
   state.rewinds = clone(snap.rewinds);
   state.lastActionWasRewind = snap.lastActionWasRewind;
   state.gameOver = false;
   state.result = '*';
-  state.history.pop();
-  state.snapshots.pop();
+  Engine.restoreRepetition(snap.repetition);
+  Engine.setFen(state.fen);
   clearSelection();
-  try { Engine.setFen(state.fen); } catch(e) {}
+  showGameOver(false);
+  if (state.autoRotate) state.boardFlipped = getTurn() === 'b';
   renderAll();
+}
+
+function bindMobileLayout() {
+  const mobile = window.matchMedia('(max-width: 700px), (max-height: 500px) and (max-width: 1000px)');
+  const controls = document.querySelector('.controls-card');
+  const setup = document.querySelector('.setup-card');
+  const controlsHome = document.createComment('controls');
+  const setupHome = document.createComment('setup');
+  controls.before(controlsHome);
+  setup.before(setupHome);
+  const dialog = $('settingsDialog');
+  function sync() {
+    if (mobile.matches) {
+      document.querySelector('.board-footer').before(controls);
+      $('mobileSetupSlot').append(setup);
+    } else {
+      if (dialog.open) dialog.close();
+      controlsHome.after(controls);
+      setupHome.after(setup);
+    }
+  }
+  function fitBoard() {
+    const shell = document.querySelector('.board-shell');
+    if (!mobile.matches || (innerHeight <= 500 && innerWidth >= 600)) {
+      shell.style.removeProperty('--mobile-board-max');
+      return;
+    }
+    const panel = document.querySelector('.board-panel');
+    const panelTop = panel.getBoundingClientRect().top + scrollY;
+    const height = window.visualViewport?.height || innerHeight;
+    const chrome = panel.offsetHeight - shell.offsetHeight;
+    const size = Math.max(200, Math.floor(height - panelTop - chrome - 8));
+    const value = `${size}px`;
+    if (shell.style.getPropertyValue('--mobile-board-max') !== value) shell.style.setProperty('--mobile-board-max', value);
+  }
+  mobile.addEventListener('change', () => { sync(); fitBoard(); });
+  sync();
+  const observer = new ResizeObserver(fitBoard);
+  for (const element of document.querySelectorAll('.topbar, .panel-head, .pocket, .controls-card')) observer.observe(element);
+  window.addEventListener('resize', fitBoard);
+  window.visualViewport?.addEventListener('resize', fitBoard);
+  fitBoard();
+  $('btnSettings').addEventListener('click', () => dialog.showModal());
+  $('btnCloseSettings').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+  $('btnStart').addEventListener('click', () => { if (dialog.open) dialog.close(); });
 }
 
 function bindUI() {
@@ -1251,6 +1335,8 @@ function bindUI() {
   $('btnCloseRules').addEventListener('click', () => showRules(false));
   $('btnCloseRules2').addEventListener('click', () => showRules(false));
   $('modalBackdrop').addEventListener('click', () => showRules(false));
+
+  $('btnCancelPromotion').addEventListener('click', () => $('promotionModal').classList.add('hidden'));
 
   // gameover modal
   $('btnCloseGameOver').addEventListener('click', () => showGameOver(false));
@@ -1298,7 +1384,7 @@ function bindUI() {
 
   // keyboard
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { showRules(false); showGameOver(false); clearSelection(); renderBoard(); renderPockets(); }
+    if (e.key === 'Escape') { $('promotionModal').classList.add('hidden'); showRules(false); showGameOver(false); clearSelection(); renderBoard(); renderPockets(); }
   });
 }
 
@@ -1309,6 +1395,7 @@ function initLegend() {
 
 async function boot() {
   bindUI();
+  bindMobileLayout();
   initLegend();
   renderCoords();
   renderBoard();
@@ -1323,7 +1410,7 @@ async function boot() {
     await Engine.initEngine((msg) => { engineNote.textContent = msg; });
     Engine.newGame();
     state.fen = Engine.fen();
-    engineNote.textContent = 'Fairy-Stockfish WASM 준비 완료 · chrono 변형 로드됨';
+    engineNote.textContent = '크로노 리버스 규칙 엔진 준비 완료';
   } catch (e) {
     console.error('Engine init failed', e);
     engineNote.textContent = '엔진 로드 실패: 로컬 서버(HTTP)에서 열어주세요. file://에서는 WASM 로딩이 차단될 수 있습니다.';
