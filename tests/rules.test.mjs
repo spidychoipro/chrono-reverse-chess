@@ -61,4 +61,3 @@ test('repetition snapshot restores canceled move counts', () => {
   for (let i=0;i<2;i++) for (const m of ['g1f3','g8f6','f3g1','f6g8']) E.push(m);
   assert.equal(E.result(),'1/2-1/2');
 });
-
