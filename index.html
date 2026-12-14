@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chrono-Reverse Chess | 크로노 리버스</title>
+  <meta name="description" content="Fairy-Stockfish WASM 기반 변형 체스. 시간 역행과 크로노스 각성으로 승부하는 웹 게임." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-orbit"></div>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
+            <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M7 4l2 1M17 4l-2 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">FAIRY-STOCKFISH WASM · 100% CLIENT-SIDE</p>
+          <h1>크로노 리버스 <span class="brand-en">Chrono-Reverse Chess</span></h1>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="ghost-btn" id="btnRules" type="button">규칙 보기</button>
+        <a class="ghost-btn" href="https://github.com/" target="_blank" rel="noreferrer noopener" id="repoLink" title="프로젝트 저장소">MIT Open Source</a>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="board-panel">
+        <div class="panel-head">
+          <div class="status-block">
+            <p class="label">GAME STATUS</p>
+            <div class="status-line">
+              <span class="turn-dot" id="turnDot"></span>
+              <p id="statusText" class="status-text">로비에서 모드를 선택해 시작하세요.</p>
+            </div>
+            <p id="subStatusText" class="substatus">시간 역행은 각자 2회. 체크 중에는 사용할 수 없습니다.</p>
+          </div>
+          <div class="mode-badge" id="modeBadge">대기 중</div>
+        </div>
+
+        <div class="board-wrap">
+          <div class="pocket pocket-top" id="pocketTop">
+            <div class="pocket-head">
+              <span class="pocket-name" id="pocketTopName">흑 대기석</span>
+              <span class="pocket-hint">잡은 기물을 내려놓기</span>
+            </div>
+            <div class="pocket-pieces" id="pocketTopPieces"></div>
+          </div>
+
+          <div class="board-area">
+            <div class="eval-bar" aria-hidden="true"><div class="eval-fill" id="evalFill"></div></div>
+            <div class="board-shell">
+              <div class="board" id="board" aria-label="체스 보드" role="grid"></div>
+              <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="coords files" id="fileCoords" aria-hidden="true"></div>
+          </div>
+          <div class="coords ranks" id="rankCoords" aria-hidden="true"></div>
+
+          <div class="pocket pocket-bottom" id="pocketBottom">
+            <div class="pocket-head">
+              <span class="pocket-name" id="pocketBottomName">백 대기석</span>
+              <span class="pocket-hint">클릭 후 빈 칸에 소환</span>
+            </div>
+            <div class="pocket-pieces" id="pocketBottomPieces"></div>
+          </div>
+        </div>
+
+        <div class="board-footer">
+          <div class="captured-line">
+            <span class="label">포획 기록</span>
+            <div id="capturedLine" class="captured-pieces"></div>
+          </div>
+          <p class="engine-note" id="engineNote">엔진 로딩 중...</p>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="card controls-card">
+          <p class="label">TIME REWIND / 시간 역행</p>
+          <div class="rewind-grid">
+            <button class="rewind-btn white" id="rewindWhite" type="button">
+              <span class="rewind-title">백 시간 역행</span>
+              <span class="rewind-count" id="rewindWhiteCount">2 / 2</span>
+              <span class="rewind-sub" id="rewindWhiteSub">상대의 직전 수를 되돌림</span>
+            </button>
+            <button class="rewind-btn black" id="rewindBlack" type="button">
+              <span class="rewind-title">흑 시간 역행</span>
+              <span class="rewind-count" id="rewindBlackCount">2 / 2</span>
+              <span class="rewind-sub" id="rewindBlackSub">상대의 직전 수를 되돌림</span>
+            </button>
+          </div>
+          <p class="micro-note" id="rewindNote">내 턴 시작에만 사용 가능. 사용하면 내 턴을 소모하고 상대 턴이 됩니다.</p>
+        </div>
+
+        <div class="card setup-card">
+          <p class="label">NEW GAME / 새 게임</p>
+          <div class="segmented" id="modeSeg">
+            <button class="seg active" data-mode="ai" type="button">AI 대전</button>
+            <button class="seg" data-mode="local" type="button">로컬 2인</button>
+          </div>
+
+          <div class="setup-group" id="aiSetup">
+            <label class="field-label">난이도</label>
+            <div class="difficulty-grid" id="difficultyGrid">
+              <button class="diff-btn" data-diff="beginner" type="button">
+                <span class="diff-name">입문</span>
+                <span class="diff-desc">처음 해보는 사람</span>
+              </button>
+              <button class="diff-btn active" data-diff="easy" type="button">
+                <span class="diff-name">초보</span>
+                <span class="diff-desc">조금 해본 사람</span>
+              </button>
+              <button class="diff-btn" data-diff="intermediate" type="button">
+                <span class="diff-name">중급</span>
+                <span class="diff-desc">전략적 수 싸움</span>
+              </button>
+              <button class="diff-btn" data-diff="master" type="button">
+                <span class="diff-name">초고수</span>
+                <span class="diff-desc">마스터 수준</span>
+              </button>
+            </div>
+            <label class="field-label">내 진영</label>
+            <div class="side-pick" id="sidePick">
+              <button class="side-btn active" data-side="w" type="button">백(선공)</button>
+              <button class="side-btn" data-side="b" type="button">흑(후공)</button>
+            </div>
+          </div>
+
+          <div class="setup-group hidden" id="localSetup">
+            <label class="toggle-row">
+              <input type="checkbox" id="autoRotate" />
+              <span class="toggle-ui"></span>
+              <span class="toggle-label">턴마다 보드 자동 회전</span>
+            </label>
+            <p class="micro-note">한 기기에서 두 사람이 번갈아 두는 Pass & Play 모드입니다.</p>
+          </div>
+
+          <div class="setup-actions">
+            <button class="primary-btn" id="btnStart" type="button">새 게임 시작</button>
+            <button class="ghost-btn full" id="btnUndo" type="button">로컬 한 수 무르기</button>
+          </div>
+        </div>
+
+        <div class="card history-card">
+          <div class="history-head">
+            <p class="label">MOVE HISTORY / 기보</p>
+            <span class="ply-count" id="plyCount">0 수</span>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="history-empty">아직 기보가 없습니다.</div>
+          </div>
+        </div>
+
+        <div class="card legend-card">
+          <p class="label">CHRONOS / 크로노스</p>
+          <div class="legend-row">
+            <div class="legend-piece" id="legendBase"></div>
+            <div>
+              <p class="legend-name">기본 상태</p>
+              <p class="legend-desc">나이트처럼 L자 이동 (도약 가능)</p>
+            </div>
+          </div>
+          <div class="legend-row">
+            <div class="legend-piece" id="legendAwakened"></div>
+            <div>
+              <p class="legend-name">각성 상태</p>
+              <p class="legend-desc">상대 기물 포획 직후 다음 1턴, 룩처럼 직선 이동</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <p>Chrono-Reverse Chess · Fairy-Stockfish WASM · GitHub Pages 정적 배포용 클라이언트 앱</p>
+      <p>모든 기물 그래픽은 인라인 SVG로 제작되었습니다. 외부 이미지 파일 없음.</p>
+    </footer>
+  </div>
+
+  <div class="modal hidden" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <p class="label">HOW TO PLAY</p>
+          <h2 id="rulesTitle">크로노 리버스 규칙</h2>
+        </div>
+        <button class="icon-btn" id="btnCloseRules" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="rule-block">
+          <h3>기본</h3>
+          <ul>
+            <li>8x8 표준 보드. 양측 퀸 자리에는 특수 기물 <strong>크로노스</strong>가 배치됩니다.</li>
+            <li>승리: 상대 킹 체크메이트. 무승부: 스테일메이트 또는 3회 동형 반복.</li>
+          </ul>
+        </section>
+        <section class="rule-block">
+          <h3>크로노스 (Chronos)</h3>
+          <ul>
+            <li><strong>기본 상태:</strong> 나이트처럼 L자 이동. 기물을 뛰어넘을 수 있습니다.</li>
+            <li><strong>각성:</strong> 크로노스로 상대 기물을 잡으면 즉시 각성. <strong>바로 다음 자신의 턴 1회</strong> 동안 룩처럼 직선 이동(도약 불가).</li>
+            <li>각성 턴이 끝나면(크로노스를 움직이든 다른 수를 두든) 기본 상태로 돌아갑니다.</li>
+            <li>대기석에서 다시 소환되는 크로노스는 항상 기본 상태입니다.</li>
+          </ul>
+        </section>
+        <section class="rule-block">
+          <h3>대기석 소환 (Crazyhouse)</h3>
+          <ul>
+            <li>상대 기물을 잡으면 내 색으로 변해 대기석에 쌓입니다.</li>
+            <li>자기 턴에 기물 이동 대신 대기석 기물을 빈 칸에 내려놓을 수 있습니다.</li>
+            <li>폰은 1랭크/8랭크에 소환할 수 없습니다. 소환으로 체크메이트는 가능합니다.</li>
+          </ul>
+        </section>
+        <section class="rule-block accent">
+          <h3>시간 역행 (Rewind)</h3>
+          <ul>
+            <li>내 턴 시작 시 수를 두는 대신 사용하면, <strong>상대의 직전 1수</strong>를 취소하고 보드/대기석/각성 상태를 복구합니다.</li>
+            <li>사용하면 내 턴을 소모하며 다시 상대 턴이 됩니다. (상대가 같은 실수를 반복하지 않도록 압박)</li>
+            <li><strong>제한:</strong> 게임당 2회 / 체크 중 불가 / 상대가 방금 역행해서 돌아온 턴에는 연속 사용 불가 / 첫 수에는 불가.</li>
+          </ul>
+        </section>
+      </div>
+      <div class="modal-foot">
+        <button class="primary-btn" id="btnCloseRules2" type="button">이해했어요</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="gameOverModal" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="gameOverBackdrop"></div>
+    <div class="modal-panel small">
+      <div class="modal-head">
+        <div>
+          <p class="label">GAME OVER</p>
+          <h2 id="gameOverTitle">대국 종료</h2>
+        </div>
+      </div>
+      <div class="modal-body">
+        <p id="gameOverMsg" class="gameover-msg"></p>
+      </div>
+      <div class="modal-foot split">
+        <button class="ghost-btn" id="btnCloseGameOver" type="button">판 보기</button>
+        <button class="primary-btn" id="btnNewFromOver" type="button">새 게임</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
