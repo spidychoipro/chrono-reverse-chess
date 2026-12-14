@@ -52,10 +52,10 @@ p, h1, h2, h3 { margin: 0; }
   mask-image: radial-gradient(ellipse 70% 70% at 50% 30%, black 30%, transparent 100%);
 }
 
-.app { position: relative; z-index: 1; max-width: 1520px; margin: 0 auto; padding: 24px 24px 40px; }
+.app { position: relative; z-index: 1; max-width: 1520px; margin: 0 auto; padding: 14px 20px 20px; min-height: 100vh; }
 
 /* Top bar */
-.topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--line-soft); }
+.topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
 .brand { display: flex; gap: 14px; align-items: flex-start; }
 .brand-mark {
   width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
@@ -64,7 +64,7 @@ p, h1, h2, h3 { margin: 0; }
   flex-shrink: 0;
 }
 .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .18em; color: var(--brass); margin-bottom: 6px; }
-h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 30px; font-weight: 700; letter-spacing: .02em; line-height: 1.15; color: #f5efe4; }
+h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 26px; font-weight: 700; letter-spacing: .02em; line-height: 1.15; color: #f5efe4; }
 .brand-en { font-size: 18px; font-weight: 500; color: var(--ink-muted); margin-left: 10px; letter-spacing: .01em; }
 .top-actions { display: flex; gap: 10px; align-items: center; padding-top: 6px; }
 
@@ -77,40 +77,40 @@ h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 30px; font-weight:
 .ghost-btn.full { width: 100%; justify-content: center; }
 
 /* Layout */
-.layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 420px); gap: 24px; align-items: start; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, 400px); gap: 18px; align-items: start; }
 
 /* Board panel */
 .board-panel {
   background: linear-gradient(180deg, #211c17 0%, #191613 100%);
-  border: 1px solid var(--line); border-radius: 20px; padding: 22px;
+  border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px;
   box-shadow: var(--shadow);
 }
-.panel-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 18px; flex-wrap: wrap; }
+.panel-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; }
 .label { font-size: 10px; font-weight: 700; letter-spacing: .16em; color: #a99a84; text-transform: uppercase; }
 .status-line { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .turn-dot { width: 12px; height: 12px; border-radius: 50%; background: #f0e6d2; box-shadow: 0 0 0 3px rgba(240,230,210,.12); flex-shrink: 0; transition: all var(--transition); }
 .turn-dot.black { background: #5a534a; box-shadow: 0 0 0 3px rgba(90,83,74,.25); border: 1px solid #8a8070; }
 .turn-dot.thinking { background: var(--teal); box-shadow: 0 0 0 4px rgba(127,198,184,.15); animation: pulse 1s infinite; }
 @keyframes pulse { 0%,100%{ transform: scale(1); opacity: 1;} 50%{ transform: scale(1.25); opacity: .6;} }
-.status-text { font-size: 22px; font-weight: 700; color: #f3ede2; line-height: 1.25; }
-.substatus { margin-top: 8px; font-size: 13px; color: var(--ink-muted); min-height: 1.4em; }
+.status-text { font-size: 20px; font-weight: 700; color: #f3ede2; line-height: 1.2; }
+.substatus { margin-top: 6px; font-size: 12px; color: var(--ink-muted); min-height: 1.2em; }
 .mode-badge {
   padding: 8px 14px; border-radius: 999px; background: rgba(214,161,86,.1); border: 1px solid rgba(214,161,86,.28);
   color: #e8c88a; font-size: 12px; font-weight: 700; white-space: nowrap;
 }
 
 /* Board area */
-.board-wrap { display: grid; grid-template-columns: 1fr 28px; grid-template-areas: "pocketTop pocketTop" "boardArea ranks" "files files" "pocketBottom pocketBottom"; gap: 10px; align-items: stretch; }
+.board-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 24px; grid-template-areas: "pocketTop pocketTop" "boardArea ranks" "files files" "pocketBottom pocketBottom"; gap: 8px; align-items: stretch; }
 .pocket-top { grid-area: pocketTop; }
-.board-area { grid-area: boardArea; display: flex; gap: 10px; align-items: stretch; min-width: 0; }
+.board-area { grid-area: boardArea; display: flex; gap: 8px; align-items: stretch; min-width: 0; justify-content: center; }
 .coords.ranks { grid-area: ranks; }
-.coords.files { grid-area: files; padding-left: 28px; padding-right: 28px; }
+.coords.files { grid-area: files; padding-left: 22px; padding-right: 30px; }
 .pocket-bottom { grid-area: pocketBottom; }
 
 .eval-bar { width: 10px; background: #3a332b; border-radius: 999px; overflow: hidden; position: relative; border: 1px solid #2a2520; flex-shrink: 0; }
 .eval-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: linear-gradient(180deg, #f3ead8, #d8c9a8); transition: height 400ms ease; }
 
-.board-shell { position: relative; flex: 1; min-width: 0; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.35), 0 0 0 1px #5a4a38, 0 0 0 4px #2a231c; }
+.board-shell { position: relative; flex: 0 1 auto; width: min(100%, calc(100vh - 290px), 620px); max-width: 100%; min-width: 0; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.35), 0 0 0 1px #5a4a38, 0 0 0 4px #2a231c; margin: 0 auto; }
 .board {
   display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
   width: 100%; height: 100%; position: relative; user-select: none;
@@ -160,22 +160,22 @@ h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 30px; font-weight:
 
 /* Pockets */
 .pocket {
-  background: #1a1714; border: 1px solid #332d26; border-radius: 12px; padding: 10px 14px;
-  display: flex; align-items: center; gap: 14px; min-height: 68px;
+  background: #1a1714; border: 1px solid #332d26; border-radius: 12px; padding: 8px 12px;
+  display: flex; align-items: center; gap: 12px; min-height: 58px;
 }
-.pocket-head { min-width: 120px; }
+.pocket-head { min-width: 110px; }
 .pocket-name { display: block; font-size: 13px; font-weight: 700; color: #e6dcc8; }
-.pocket-hint { display: block; font-size: 11px; color: var(--ink-dim); margin-top: 3px; }
-.pocket-pieces { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-height: 40px; flex: 1; }
+.pocket-hint { display: block; font-size: 11px; color: var(--ink-dim); margin-top: 2px; }
+.pocket-pieces { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-height: 36px; flex: 1; }
 .pocket-empty { font-size: 12px; color: #5f574d; font-style: italic; }
 .pocket-piece {
-  width: 44px; height: 44px; border-radius: 10px; position: relative;
+  width: 40px; height: 40px; border-radius: 10px; position: relative;
   display: grid; place-items: center; border: 1px solid transparent;
   background: rgba(255,255,255,.02); transition: all var(--transition);
 }
 .pocket-piece:hover { background: rgba(214,161,86,.1); border-color: #5a4a36; transform: translateY(-1px); }
 .pocket-piece.selected { background: rgba(127,198,184,.14); border-color: rgba(127,198,184,.7); box-shadow: 0 0 0 2px rgba(127,198,184,.18); }
-.pocket-piece svg { width: 36px; height: 36px; pointer-events: none; }
+.pocket-piece svg { width: 32px; height: 32px; pointer-events: none; }
 .pocket-piece .count {
   position: absolute; right: -4px; bottom: -4px; min-width: 18px; height: 18px; padding: 0 4px;
   border-radius: 999px; background: #d6a156; color: #1a140d; font-size: 10px; font-weight: 800;
@@ -185,7 +185,7 @@ h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 30px; font-weight:
 .pocket.active-turn { border-color: #5a4a35; box-shadow: inset 0 0 0 1px rgba(214,161,86,.15); }
 
 /* Board footer */
-.board-footer { margin-top: 16px; padding-top: 14px; border-top: 1px solid #2e2923; display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+.board-footer { margin-top: 10px; padding-top: 10px; border-top: 1px solid #2e2923; display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
 .captured-line { display: flex; gap: 12px; align-items: flex-start; }
 .captured-pieces { display: flex; flex-wrap: wrap; gap: 4px; min-height: 20px; max-width: 640px; }
 .cap-mini { width: 20px; height: 20px; opacity: .85; }
@@ -193,8 +193,8 @@ h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 30px; font-weight:
 .engine-note { font-size: 12px; color: #8d8274; margin-left: auto; }
 
 /* Side panel */
-.side-panel { display: flex; flex-direction: column; gap: 16px; }
-.card { background: linear-gradient(180deg, #211c17, #1a1714); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.side-panel { display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 110px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: #4a4035 transparent; }
+.card { background: linear-gradient(180deg, #211c17, #1a1714); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 
 /* Rewind */
 .rewind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
@@ -207,8 +207,8 @@ h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 30px; font-weight:
 .rewind-btn.available { border-color: rgba(127,198,184,.55); box-shadow: 0 0 0 1px rgba(127,198,184,.15), 0 0 24px rgba(127,198,184,.06); }
 .rewind-btn.available .rewind-count { color: #9fe3d6; }
 .rewind-title { display: block; font-size: 13px; font-weight: 700; color: #efe6d5; margin-bottom: 6px; }
-.rewind-count { display: block; font-family: "Cinzel", serif; font-size: 26px; font-weight: 700; color: var(--brass); line-height: 1; margin-bottom: 6px; }
-.rewind-sub { display: block; font-size: 11px; color: #9a8f80; line-height: 1.4; min-height: 2.8em; }
+.rewind-count { display: block; font-family: "Cinzel", serif; font-size: 24px; font-weight: 700; color: var(--brass); line-height: 1; margin-bottom: 6px; }
+.rewind-sub { display: block; font-size: 11px; color: #9a8f80; line-height: 1.4; min-height: 2.4em; }
 .micro-note { margin-top: 12px; font-size: 11px; color: #8f8477; line-height: 1.6; }
 
 /* Setup */
@@ -289,15 +289,28 @@ h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 30px; font-weight:
 .modal-foot.split { justify-content: space-between; gap: 12px; }
 .gameover-msg { font-size: 16px; color: #e6dcc8; line-height: 1.8; white-space: pre-line; }
 
-.footer { margin-top: 22px; padding: 16px 4px 0; border-top: 1px solid #2a2621; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.footer p { font-size: 12px; color: #7f7669; }
+.footer { margin-top: 12px; padding: 10px 4px 0; border-top: 1px solid #2a2621; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.footer p { font-size: 11px; color: #7f7669; }
 
 /* Responsive */
 @media (max-width: 1180px) {
   .layout { grid-template-columns: 1fr; }
-  .side-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .side-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-height: none; overflow: visible; padding-right: 0; }
   .controls-card, .setup-card { grid-column: auto; }
   .history-card, .legend-card { grid-column: auto; }
+  .board-shell { width: min(100%, 72vh, 680px); }
+}
+@media (max-height: 860px) and (min-width: 1181px) {
+  .topbar { margin-bottom: 8px; padding-bottom: 8px; }
+  h1 { font-size: 22px; }
+  .brand-en { font-size: 14px; }
+  .board-shell { width: min(100%, calc(100vh - 250px), 580px); }
+  .pocket { min-height: 50px; padding: 6px 10px; }
+  .pocket-piece { width: 36px; height: 36px; }
+  .pocket-piece svg { width: 30px; height: 30px; }
+  .history-list { max-height: 140px; }
+  .board-footer { margin-top: 8px; padding-top: 8px; }
+  .status-text { font-size: 18px; }
 }
 @media (max-width: 860px) {
   .side-panel { grid-template-columns: 1fr; }
@@ -322,3 +335,22 @@ h1 { font-family: "Cinzel", "Noto Sans KR", serif; font-size: 30px; font-weight:
   .difficulty-grid { grid-template-columns: 1fr 1fr; }
   .modal-panel { padding: 18px; }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
