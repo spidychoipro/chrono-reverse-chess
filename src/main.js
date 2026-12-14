@@ -797,11 +797,10 @@ function executeMove(uci) {
     }
   }
 
-  // Push move on engine
+  // Push move on engine (rules engine returns fully-normalized FEN)
   try {
     Engine.setFen(beforeFen);
-    const ok = Engine.push(uci);
-    // some builds return bool, some throw; verify by fen change
+    Engine.push(uci);
   } catch (e) {
     console.error('push failed', e, uci);
     setStatus('불법 수입니다.', '다른 수를 선택해 주세요.');
@@ -811,24 +810,9 @@ function executeMove(uci) {
   }
 
   let afterFen = Engine.fen();
-  // Normalize: ensure pocket chronos are base only
+  // Safety normalize (rules engine already handles this)
   afterFen = normalizePocketChronos(afterFen);
-
-  // Apply awakening: if a base chronos captured, convert that chronos on destination to awakened ('A'/'a')
-  let awakenedSquare = null;
-  if (willAwaken) {
-    const moverColor = mover;
-    afterFen = replacePieceInFen(afterFen, to, moverColor === 'w' ? 'A' : 'a');
-    awakenedSquare = to;
-  }
-
-  // After move, any OTHER awakened chronos of the mover (from previous turn) must revert to base.
-  // The one we just awakened (awakenedSquare) stays awakened for the mover's NEXT turn.
-  afterFen = normalizeAwakenedForMover(afterFen, mover, awakenedSquare);
-
-  // Also ensure: if the mover moved a non-chronos piece while having an awakened chronos, that awakened chronos reverts.
-  // (handled above - we revert all awakened of mover except awakenedSquare which is null in that case)
-
+  afterFen = normalizeAwakenedForMover(afterFen, mover, willAwaken ? to : null);
   // Snapshot BEFORE this move for rewind (state at mover's turn start)
   const snapshot = {
     fen: beforeFen,
@@ -1184,8 +1168,11 @@ function startNewGame() {
   state.autoRotate = autoRotate;
   state.boardFlipped = (state.mode === 'ai' && state.playerColor === 'b') ? true : false;
 
-  try { Engine.setFen(START_FEN); } catch (e) {
-    console.error('startNewGame setFen failed', e);
+  try {
+    Engine.newGame();
+  } catch (e) {
+    console.error('startNewGame engine reset failed', e);
+    try { Engine.setFen(START_FEN, { resetRepetition: true }); } catch(_) {}
   }
   state.fen = Engine.fen ? Engine.fen() : START_FEN;
 
