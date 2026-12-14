@@ -506,3 +506,63 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--teal); outline-
 .promotion-choices { display: flex; gap: 8px; margin: 16px 0; }
 .promotion-choice { flex: 1; min-width: 44px; aspect-ratio: 1; background: var(--panel-3); border-radius: 8px; }
 .promotion-choice svg { width: 100%; height: 100%; }
+
+.mobile-only { display: none; }
+.settings-dialog { color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; width: min(440px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 16px; overflow-y: auto; }
+.settings-dialog::backdrop { background: rgba(0,0,0,.75); }
+.settings-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.settings-dialog-head h2 { font-size: 20px; }
+.settings-dialog .setup-card { border: 0; box-shadow: none; padding: 12px 0 0; background: none; }
+@media (max-width: 700px), (max-height: 500px) and (max-width: 1000px) {
+  .mobile-only { display: inline-flex; }
+  .app { padding: 4px max(6px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+  .topbar { flex-direction: row; align-items: center; margin-bottom: 4px; padding-bottom: 4px; gap: 6px; }
+  .top-actions { width: auto; gap: 4px; padding: 0; }
+  .top-actions .ghost-btn { min-height: 44px; padding: 6px 10px; font-size: 12px; }
+  .brand { gap: 6px; align-items: center; }
+  .brand-mark { width: 26px; height: 30px; }
+  .brand-mark svg { width: 22px; }
+  .eyebrow, .brand-en, #repoLink { display: none; }
+  h1 { font-size: 16px; white-space: nowrap; }
+  .board-panel { padding: 6px; border-radius: 12px; }
+  .panel-head { margin-bottom: 4px; gap: 0; }
+  .panel-head .label, .mode-badge { display: none; }
+  .status-line { margin-top: 0; }
+  .status-text { font-size: 16px; }
+  .substatus { margin-top: 2px; font-size: 11px; line-height: 1.35; }
+  .board-wrap { gap: 4px; grid-template-columns: minmax(0, 1fr); }
+  .board-area { display: flex; }
+  .board-shell { width: min(100%, var(--mobile-board-max, calc(100svh - 245px))); flex: 0 1 auto; }
+  .eval-bar, .coords.ranks, .coords.files { display: none; }
+  .pocket { flex-wrap: nowrap; min-height: 36px; padding: 2px 4px; gap: 4px; border-radius: 8px; }
+  .pocket-head { min-width: 50px; }
+  .pocket-name { font-size: 11px; }
+  .pocket-pieces { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; min-height: 30px; padding: 2px 4px; gap: 2px; }
+  .pocket-piece { flex: 0 0 40px; width: 40px; height: 40px; }
+  .pocket-piece svg { width: 32px; height: 32px; }
+  .pocket-piece .count { right: 0; bottom: 0; min-width: 16px; height: 16px; }
+  .controls-card { margin-top: 6px; padding: 0; border: 0; background: none; box-shadow: none; }
+  .controls-card > .label, .controls-card > .micro-note { display: none; }
+  .rewind-grid { margin: 0; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rewind-btn { display: grid; grid-template-columns: 1fr auto; column-gap: 4px; align-items: center; min-height: 58px; padding: 6px 8px; }
+  .rewind-title { font-size: 12px; margin: 0; }
+  .rewind-count { font-family: inherit; font-size: 16px; margin: 0; }
+  .rewind-sub { grid-column: 1 / -1; font-size: 10px; line-height: 1.3; min-height: 0; }
+  .board-footer { display: none; }
+  .side-panel { display: grid; grid-template-columns: 1fr; }
+  .history-list { max-height: 160px; }
+  .legend-card, .footer { display: none; }
+}
+@media (max-height: 500px) and (min-width: 600px) and (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; }
+  .board-panel { display: grid; grid-template-columns: minmax(0, calc(100svh - 76px)) minmax(180px, 1fr); grid-template-areas: "chess status" "chess pocketTop" "chess pocketBottom" "chess controls"; gap: 4px 12px; align-items: center; justify-content: center; }
+  .board-wrap { display: contents; }
+  .board-area { grid-area: chess; }
+  .board-shell { width: 100%; }
+  .panel-head { grid-area: status; }
+  .pocket-top { grid-area: pocketTop; }
+  .pocket-bottom { grid-area: pocketBottom; }
+  .controls-card { grid-area: controls; margin-top: 0; }
+}
+
+.top-actions .ghost-btn { white-space: nowrap; }

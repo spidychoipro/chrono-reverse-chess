@@ -1,4 +1,4 @@
-import * as Rules from './rules.js';
+import * as Rules from './rules.js?v=mobile-2';
 
 let currentFen = Rules.START_FEN;
 let ffish = null;

@@ -1,5 +1,5 @@
 import { getPieceSVG, PIECE_NAMES } from './pieces.js';
-import * as Engine from './engine.js';
+import * as Engine from './engine.js?v=mobile-2';
 
 const $ = (id) => document.getElementById(id);
 
@@ -569,7 +569,7 @@ function buildSubStatus() {
   const awakened = findAwakenedSquares(state.fen).filter(a => a.color === turn);
   if (awakened.length > 0) parts.push(`${colorName(turn)} 크로노스 각성 상태: 이번 턴 룩처럼 직선 이동합니다.`);
   if (isInCheckCurrent()) parts.push('체크 상태에서는 시간 역행을 사용할 수 없습니다.');
-  if (parts.length === 0) return '기물을 선택하거나 대기석에서 소환하세요. 시간 역행은 상대의 직전 수를 취소합니다.';
+  if (parts.length === 0) return '기물 선택 → 목적지 탭 · 대기석 기물도 소환 가능';
   return parts.join(' ');
 }
 
@@ -1078,7 +1078,7 @@ async function aiThinkAndMove() {
     } else {
       state.thinking = true;
       const result = await new Promise((resolve, reject) => {
-        aiWorker = new Worker(new URL('./ai-worker.js', import.meta.url), { type: 'module' });
+        aiWorker = new Worker(new URL('./ai-worker.js?v=mobile-2', import.meta.url), { type: 'module' });
         aiWorker.onmessage = (event) => { aiWorker.terminate(); aiWorker = null; resolve(event.data); };
         aiWorker.onerror = (event) => { aiWorker.terminate(); aiWorker = null; reject(new Error(event.message)); };
         aiWorker.postMessage({ fen: state.fen, depth: diff.depth, movetime: diff.movetime, skill: diff.skill });
@@ -1283,6 +1283,52 @@ function undoLocal() {
   renderAll();
 }
 
+function bindMobileLayout() {
+  const mobile = window.matchMedia('(max-width: 700px), (max-height: 500px) and (max-width: 1000px)');
+  const controls = document.querySelector('.controls-card');
+  const setup = document.querySelector('.setup-card');
+  const controlsHome = document.createComment('controls');
+  const setupHome = document.createComment('setup');
+  controls.before(controlsHome);
+  setup.before(setupHome);
+  const dialog = $('settingsDialog');
+  function sync() {
+    if (mobile.matches) {
+      document.querySelector('.board-footer').before(controls);
+      $('mobileSetupSlot').append(setup);
+    } else {
+      if (dialog.open) dialog.close();
+      controlsHome.after(controls);
+      setupHome.after(setup);
+    }
+  }
+  function fitBoard() {
+    const shell = document.querySelector('.board-shell');
+    if (!mobile.matches || (innerHeight <= 500 && innerWidth >= 600)) {
+      shell.style.removeProperty('--mobile-board-max');
+      return;
+    }
+    const panel = document.querySelector('.board-panel');
+    const panelTop = panel.getBoundingClientRect().top + scrollY;
+    const height = window.visualViewport?.height || innerHeight;
+    const chrome = panel.offsetHeight - shell.offsetHeight;
+    const size = Math.max(200, Math.floor(height - panelTop - chrome - 8));
+    const value = `${size}px`;
+    if (shell.style.getPropertyValue('--mobile-board-max') !== value) shell.style.setProperty('--mobile-board-max', value);
+  }
+  mobile.addEventListener('change', () => { sync(); fitBoard(); });
+  sync();
+  const observer = new ResizeObserver(fitBoard);
+  for (const element of document.querySelectorAll('.topbar, .panel-head, .pocket, .controls-card')) observer.observe(element);
+  window.addEventListener('resize', fitBoard);
+  window.visualViewport?.addEventListener('resize', fitBoard);
+  fitBoard();
+  $('btnSettings').addEventListener('click', () => dialog.showModal());
+  $('btnCloseSettings').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+  $('btnStart').addEventListener('click', () => { if (dialog.open) dialog.close(); });
+}
+
 function bindUI() {
   // rules modal
   $('btnRules').addEventListener('click', () => showRules(true));
@@ -1349,6 +1395,7 @@ function initLegend() {
 
 async function boot() {
   bindUI();
+  bindMobileLayout();
   initLegend();
   renderCoords();
   renderBoard();
